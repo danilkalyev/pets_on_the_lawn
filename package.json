@@ -7,7 +7,9 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "test:unit": "node scripts/check.mjs unit",
+    "test:integration": "node scripts/check.mjs integration"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
