@@ -11,3 +11,5 @@ reference/
 .DS_Store
 __MACOSX/
 .tmp/
+
+.idea/
