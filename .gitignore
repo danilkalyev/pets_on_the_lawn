@@ -10,3 +10,4 @@ dist/
 reference/
 .DS_Store
 __MACOSX/
+.tmp/

@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { resolve, sep } from "node:path";
 const root = resolve("dist");
@@ -32,11 +32,32 @@ for (const prefix of ["/", "/pets_on_the_lawn/"]) {
       ...html.matchAll(/(?:src|href)="(\.\/assets\/[^\"]+)"/g),
     ].map((match) => match[1]);
     assert.ok(paths.length >= 2);
-    for (const asset of paths)
-      assert.equal((await fetch(new URL(asset, url))).status, 200);
+    for (const asset of paths) {
+      const response = await fetch(new URL(asset, url));
+      assert.equal(response.status, 200);
+      if (asset.endsWith(".css")) {
+        const css = await response.text();
+        for (const match of css.matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
+          if (!match[1].startsWith("data:"))
+            assert.equal(
+              (await fetch(new URL(match[1], new URL(asset, url)))).status,
+              200,
+              match[1],
+            );
+        }
+      }
+    }
     const catalog = await fetch(new URL("./game-data.json", url));
     assert.equal(catalog.status, 200);
     assert.equal((await catalog.json()).npcs.length, 5);
+    const artFiles = await readdir(resolve(root, "art"));
+    for (const file of artFiles.filter((file) => file.endsWith(".png"))) {
+      const image = await fetch(new URL("./art/" + file, url));
+      assert.equal(image.status, 200);
+      const buffer = Buffer.from(await image.arrayBuffer());
+      assert.equal(buffer.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    }
+    console.log("PASS: " + artFiles.length + " art files load under " + prefix);
     console.log(`PASS: dist HTML, assets and catalog under ${prefix}`);
   } finally {
     server.closeAllConnections();

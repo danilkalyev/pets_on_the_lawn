@@ -1,4 +1,6 @@
+import { artUrl } from "./art";
 type Kind =
+  | "chatgpt_plus"
   | "apple"
   | "carrot"
   | "mandarin"
@@ -9,13 +11,32 @@ type Kind =
   | "bag"
   | "tasks"
   | "friends"
-  | "coin"
+  | "cap"
   | "heart"
   | "play"
   | "rest";
 type Pixel = [string, number, number, number, number];
 
 export function GameIcon({ kind }: { kind: Kind }) {
+  const crops: Partial<Record<Kind, [number, number, number, number]>> = {
+    apple: [120, 455, 440, 430],
+    carrot: [600, 445, 630, 435],
+    mandarin: [15, 10, 520, 450],
+    parcel: [590, 10, 520, 460],
+    fish: [1150, 30, 610, 395],
+  };
+  const crop = crops[kind];
+  if (crop)
+    return (
+      <svg
+        className="game-icon"
+        viewBox={crop.join(" ")}
+        aria-hidden="true"
+        style={{ imageRendering: "pixelated", overflow: "hidden" }}
+      >
+        <image href={artUrl("items")} width="1774" height="887" />
+      </svg>
+    );
   const pixels: Pixel[] = [];
   const r = (c: string, x: number, y: number, w: number, h: number) =>
     pixels.push([c, x, y, w, h]);
@@ -23,12 +44,19 @@ export function GameIcon({ kind }: { kind: Kind }) {
     cream = "#ead3a1",
     red = "#b95751",
     green = "#537e68";
-  if (kind === "coin") {
-    r("#ad7e3e", 4, 3, 16, 18);
-    r("#e6bb65", 3, 5, 18, 14);
-    r("#f4d28a", 6, 5, 12, 2);
-    r("#ad7e3e", 11, 8, 2, 9);
-    r("#ad7e3e", 9, 10, 6, 2);
+  if (kind === "chatgpt_plus") {
+    r("#3d513d", 2, 2, 20, 20);
+    r("#7d9a64", 4, 4, 16, 16);
+    r("#e9efcb", 10, 6, 4, 12);
+    r("#e9efcb", 6, 10, 12, 4);
+  } else if (kind === "cap") {
+    r("#6b4d48", 5, 4, 14, 16);
+    r("#a05d55", 3, 7, 18, 10);
+    r("#c7826e", 5, 5, 14, 13);
+    for (let x = 4; x < 21; x += 4) r("#8c514c", x, 7, 1, 9);
+    r("#e4c794", 8, 8, 9, 7);
+    r("#985d4d", 10, 10, 5, 1);
+    r("#985d4d", 12, 11, 1, 4);
   } else if (kind === "heart") {
     r("#a54e54", 3, 5, 7, 9);
     r("#a54e54", 14, 5, 7, 9);

@@ -6,6 +6,7 @@ import {
   type NpcId,
   type QuestId,
 } from "./game";
+import { fruits } from "./orchard";
 export const SAVE_KEY = "animals-on-the-lawn:v1";
 const npcIds: NpcId[] = ["bee", "byrdych", "dima", "danya", "nastya"];
 const questIds: QuestId[] = ["mandarins", "mail", "fish"];
@@ -80,11 +81,28 @@ export async function loadCatalog(): Promise<Catalog> {
   return parseCatalog(data);
 }
 export function parseSave(value: unknown): GameState {
+  // Сохранения первой версии содержали coins вместо caps.
+  if (object(value)) {
+    const migrated: Record<string, unknown> = {
+      ...value,
+      caps: value.caps ?? value.coins,
+      oopGiftOpened: value.oopGiftOpened ?? false,
+      inventory: object(value.inventory)
+        ? {
+            ...value.inventory,
+            chatgpt_plus: value.inventory.chatgpt_plus ?? 0,
+          }
+        : value.inventory,
+    };
+    delete migrated.coins;
+    value = migrated;
+  }
   const invalid = () =>
     new Error("Сохранение повреждено. Можно начать заново.");
   if (
     !object(value) ||
     value.version !== 1 ||
+    typeof value.oopGiftOpened !== "boolean" ||
     !pets.includes(value.pet as (typeof pets)[number]) ||
     !text(value.name) ||
     value.name.trim().length > 24 ||
@@ -93,7 +111,7 @@ export function parseSave(value: unknown): GameState {
     throw invalid();
   if (
     !["hunger", "joy", "energy"].every((key) => integer(value[key], 0, 100)) ||
-    !integer(value.coins, 0, 1000000000) ||
+    !integer(value.caps, 0, 1000000000) ||
     !["meadow", "garden"].includes(String(value.place)) ||
     !Object.keys(seasons).includes(String(value.season))
   )
@@ -103,6 +121,7 @@ export function parseSave(value: unknown): GameState {
   if (
     !object(bag) ||
     !object(quests) ||
+    !integer(bag.chatgpt_plus, 0, 1) ||
     !["apple", "carrot", "mandarin", "parcel", "fish"].every((key) =>
       integer(
         bag[key],
@@ -125,7 +144,7 @@ export function parseSave(value: unknown): GameState {
   if (
     !Array.isArray(value.picked) ||
     value.picked.length > 3 ||
-    !value.picked.every((id) => integer(id, 0, 5)) ||
+    !value.picked.every((id) => integer(id, 0, fruits.length - 1)) ||
     new Set(value.picked).size !== value.picked.length
   )
     throw invalid();

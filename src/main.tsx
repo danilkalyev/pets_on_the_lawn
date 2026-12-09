@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   buy,
+  openOopGift,
   care,
   createGame,
   eat,
@@ -15,6 +16,7 @@ import {
   sendMail,
   talk,
   type Catalog,
+  type NpcId,
   type GameState,
   type Item,
   type PetKind,
@@ -23,10 +25,26 @@ import {
 import { loadCatalog, readSave, writeSave } from "./storage";
 import { Avatar, Scene, type Interaction } from "./Scene";
 import { GameIcon } from "./GameIcon";
+import {
+  VendingMenu,
+  MailMenu,
+  Dialogue,
+  OopCertificate,
+} from "./InteractionPanel";
+import { loadArt } from "./art";
+import { GameDialog } from "./GameDialog";
 import "./style.css";
 
 type Panel =
-  "world" | "select" | "dialogue" | "bag" | "tasks" | "shop" | "post" | "help";
+  | "world"
+  | "select"
+  | "dialogue"
+  | "bag"
+  | "tasks"
+  | "shop"
+  | "post"
+  | "help"
+  | "gift";
 function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [state, setState] = useState<GameState | null>(null);
@@ -36,6 +54,7 @@ function App() {
   const [unsaved, setUnsaved] = useState(false);
   const [panel, setPanel] = useState<Panel>("select");
   const [message, setMessage] = useState("");
+  const [speaker, setSpeaker] = useState<NpcId | null>(null);
   const [toast, setToast] = useState("");
   const [pet, setPet] = useState<PetKind>("Кошка");
   const [name, setName] = useState("");
@@ -50,6 +69,7 @@ function App() {
     setLoadError("");
     try {
       const data = await loadCatalog();
+      await loadArt();
       setCatalog(data);
       try {
         const saved = readSave();
@@ -76,6 +96,21 @@ function App() {
       if (event.key === "Escape" && state) {
         setPanel("world");
         setMessage("");
+        setToast("");
+      } else if (
+        event.target instanceof Element &&
+        event.target.closest("input,select,textarea")
+      ) {
+        return;
+      } else if (
+        state &&
+        !event.repeat &&
+        ["KeyB", "KeyJ"].includes(event.code)
+      ) {
+        event.preventDefault();
+        const next = event.code === "KeyB" ? "bag" : "tasks";
+        setPanel((current) => (current === next ? "world" : next));
+        setToast("");
       }
     };
     window.addEventListener("keydown", close);
@@ -93,15 +128,19 @@ function App() {
   }, [reaction]);
 
   function update(action: (next: GameState) => string, dialogue = false) {
-    if (!state) return;
+    if (!state) return false;
     const next = structuredClone(state);
     const text = action(next);
-    setState(next);
-    setUnsaved(!writeSave(next));
+    const changed = JSON.stringify(next) !== JSON.stringify(state);
+    if (changed) {
+      setState(next);
+      setUnsaved(!writeSave(next));
+    }
     if (dialogue) {
       setMessage(text);
       setPanel("dialogue");
     } else setToast(text);
+    return changed;
   }
   function start() {
     if (state && !confirm("Начать заново? Текущее сохранение будет заменено."))
@@ -136,6 +175,12 @@ function App() {
       setToast("");
       return;
     }
+    if (id === "oopGift") {
+      update((next) => openOopGift(next));
+      setPanel("gift");
+      return;
+    }
+    setSpeaker(id);
     update((next) => talk(next, catalog, id), true);
   }
   function close() {
@@ -248,35 +293,10 @@ function App() {
               <>
                 <header className="hud">
                   <span className="location">{places[state.place]}</span>
-                  <div className="meters">
-                    {[
-                      { label: "Сытость", value: state.hunger },
-                      { label: "Радость", value: state.joy },
-                      { label: "Энергия", value: state.energy },
-                    ].map((stat) => (
-                      <span
-                        className="status-meter"
-                        key={stat.label}
-                        title={stat.label + ": " + stat.value}
-                      >
-                        <span>
-                          {stat.label} {stat.value}
-                        </span>
-                        <meter
-                          min="0"
-                          max="100"
-                          value={stat.value}
-                          aria-label={stat.label}
-                        >
-                          {stat.value}
-                        </meter>
-                      </span>
-                    ))}
-                  </div>
                   <div className="hud-right">
-                    <span aria-label={`Монеты: ${state.coins}`}>
-                      <GameIcon kind="coin" />
-                      {state.coins}
+                    <span aria-label={`Крышки: ${state.caps}`}>
+                      <GameIcon kind="cap" />
+                      {state.caps}
                     </span>
                     <select
                       aria-label="Сезон"
@@ -304,7 +324,7 @@ function App() {
                   onPick={(index) => update((next) => pickFruit(next, index))}
                   onHint={setToast}
                 />
-                {toast && (
+                {toast && panel === "world" && (
                   <div className="toast" role="status">
                     {toast}
                   </div>
@@ -315,157 +335,158 @@ function App() {
                   </div>
                 )}
                 <div className="care-bar">
-                  <span className="pet-name">{state.name}</span>
+                  <span className="pet-name">
+                    <b>{state.name}</b>
+                    <small>{state.pet}</small>
+                  </span>
                   {(["feed", "play", "rest"] as const).map((action, index) => (
                     <button
                       key={action}
                       disabled={panel !== "world"}
                       onClick={() => {
-                        update((next) => care(next, action));
-                        setReaction(action);
+                        if (update((next) => care(next, action)))
+                          setReaction(action);
                       }}
                     >
+                      <GameIcon
+                        kind={(["apple", "play", "rest"] as const)[index]}
+                      />
                       {["Перекус", "Играть", "Отдых"][index]}
                     </button>
                   ))}
                 </div>
                 {panel !== "world" && (
-                  <div className="overlay">
-                    <section className={`modal panel-${panel}`}>
-                      <header>
-                        <h2>
-                          {
-                            {
-                              dialogue: "Разговор",
-                              bag: "Портфель",
-                              tasks: "Дела",
-                              shop: "Автомат с едой",
-                              post: "Почта",
-                              help: "Управление",
-                              select: "",
-                              world: "",
-                            }[panel]
-                          }
-                        </h2>
+                  <GameDialog
+                    panel={panel}
+                    onClose={close}
+                    title={
+                      {
+                        dialogue: "Разговор",
+                        bag: "Портфель",
+                        tasks: "Дела",
+                        shop: "Автомат «Топтыжка»",
+                        post: "Почта",
+                        help: "Управление",
+                        gift: "Подарок под ёлкой",
+                        select: "",
+                        world: "",
+                      }[panel]
+                    }
+                  >
+                    {panel === "help" && (
+                      <div className="key-guide">
+                        <p>Щёлкни по земле — питомец пойдёт туда сам.</p>
+                        <p>
+                          <kbd>W A S D</kbd> или стрелки — идти вручную
+                        </p>
+                        <p>
+                          <kbd>E</kbd> — говорить и пользоваться предметами
+                        </p>
+                        <p>
+                          <kbd>Esc</kbd> — закрыть окно
+                        </p>
+                        <p>
+                          <kbd>B</kbd> — портфель · <kbd>J</kbd> — дела
+                        </p>
                         <button
-                          className="close"
-                          aria-label="Закрыть"
+                          className="text-button"
+                          onClick={() => setPanel("select")}
+                        >
+                          Начать новую игру
+                        </button>
+                      </div>
+                    )}
+                    {panel === "gift" && <OopCertificate />}
+                    {panel === "dialogue" && (
+                      <>
+                        <Dialogue message={message} speaker={speaker} />
+                        <button
+                          className="primary dialogue-done"
                           onClick={close}
                         >
-                          ×
+                          Дальше
                         </button>
-                      </header>
-                      {panel === "help" && (
-                        <div className="key-guide">
-                          <p>
-                            <kbd>W A S D</kbd> или стрелки — идти
-                          </p>
-                          <p>
-                            <kbd>E</kbd> — говорить и пользоваться предметами
-                          </p>
-                          <p>
-                            <kbd>Esc</kbd> — закрыть окно
-                          </p>
-                          <p>Мандарины собираются нажатием.</p>
-                        </div>
-                      )}
-                      {panel === "dialogue" && (
-                        <>
-                          <p className="npc-dialogue">{message}</p>
-                          <button className="primary" onClick={close}>
-                            Ладно
-                          </button>
-                        </>
-                      )}
-                      {panel === "bag" && (
-                        <div className="goods">
-                          {bagItems.length === 0 && (
-                            <p className="empty-bag">Пусто.</p>
-                          )}
-                          {bagItems.map((id) => (
-                            <div className="goods-row" key={id}>
-                              <GameIcon kind={id} />
-                              <span>
-                                <b>{itemNames[id]}</b>
-                                <small>× {state.inventory[id]}</small>
-                              </span>
-                              {(id === "apple" || id === "carrot") && (
-                                <button
-                                  onClick={() =>
-                                    update((next) => eat(next, id))
-                                  }
-                                >
-                                  Съесть
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {panel === "tasks" && (
-                        <div className="notebook">
-                          {activeQuests.length === 0 ? (
-                            <p>Пока никаких дел.</p>
-                          ) : (
-                            activeQuests.map((quest) => (
-                              <article key={quest.id}>
-                                <h3>
-                                  {quest.title}
-                                  <span>{quest.reward} мон.</span>
-                                </h3>
-                                <p>{questProgress(state, quest.id)}</p>
-                              </article>
-                            ))
-                          )}
-                        </div>
-                      )}
-                      {panel === "shop" && (
-                        <div className="goods">
-                          {foods.map((food) => (
-                            <div className="goods-row" key={food.id}>
-                              <GameIcon kind={food.id} />
-                              <span>
-                                <b>{food.name}</b>
-                                <small>Сытость +{food.satiety}</small>
-                              </span>
-                              <button
-                                onClick={() =>
-                                  update((next) => buy(next, food.id))
-                                }
-                              >
-                                {food.price}
-                                <GameIcon kind="coin" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {panel === "post" && (
-                        <>
-                          <p className="modal-info">Кому посылка?</p>
-                          <div className="recipients">
-                            {catalog.npcs.map((npc) => (
-                              <button
-                                key={npc.id}
-                                onClick={() =>
-                                  update((next) =>
-                                    sendMail(next, catalog, npc.id),
-                                  )
-                                }
-                              >
-                                {npc.name}
-                              </button>
-                            ))}
+                      </>
+                    )}
+                    {panel === "bag" && (
+                      <div className="goods">
+                        {bagItems.length === 0 && (
+                          <div className="empty-bag">
+                            <GameIcon kind="bag" />
+                            <p>В портфеле пока пусто</p>
                           </div>
-                        </>
-                      )}
-                      {toast && (
-                        <p className="modal-message" role="status">
-                          {toast}
-                        </p>
-                      )}
-                    </section>
-                  </div>
+                        )}
+                        {bagItems.map((id) => (
+                          <div className="goods-row" key={id}>
+                            <GameIcon kind={id} />
+                            <span>
+                              <b>{itemNames[id]}</b>
+                              <small>
+                                {id === "chatgpt_plus"
+                                  ? "Игровая подписка · активна"
+                                  : `× ${state.inventory[id]}`}
+                              </small>
+                            </span>
+                            {(id === "apple" || id === "carrot") && (
+                              <button
+                                onClick={() => update((next) => eat(next, id))}
+                              >
+                                Съесть
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {panel === "tasks" && (
+                      <div className="notebook">
+                        {activeQuests.length === 0 ? (
+                          <p className="empty-bag">Пока никаких дел.</p>
+                        ) : (
+                          activeQuests.map((quest) => (
+                            <article
+                              key={quest.id}
+                              className={
+                                state.quests[quest.id] === "completed"
+                                  ? "quest-complete"
+                                  : ""
+                              }
+                            >
+                              <h3>
+                                {quest.title}
+                                <span>
+                                  {state.quests[quest.id] === "completed"
+                                    ? "Готово"
+                                    : `${quest.reward} крышки`}
+                                </span>
+                              </h3>
+                              <p>{questProgress(state, quest.id)}</p>
+                            </article>
+                          ))
+                        )}
+                      </div>
+                    )}
+                    {panel === "shop" && (
+                      <VendingMenu
+                        state={state}
+                        onBuy={(id) => update((next) => buy(next, id))}
+                      />
+                    )}
+                    {panel === "post" && (
+                      <MailMenu
+                        state={state}
+                        catalog={catalog}
+                        onSend={(id) =>
+                          update((next) => sendMail(next, catalog, id))
+                        }
+                      />
+                    )}
+                    {toast && (
+                      <p className="modal-message" role="status">
+                        {toast}
+                      </p>
+                    )}
+                  </GameDialog>
                 )}
               </>
             )
@@ -480,25 +501,47 @@ function App() {
             <>
               <div className="controls">
                 <button
+                  aria-pressed={panel === "bag"}
                   onClick={() => {
-                    setPanel("bag");
+                    setPanel(panel === "bag" ? "world" : "bag");
                     setToast("");
                   }}
                 >
+                  <GameIcon kind="bag" />
                   Портфель
+                  {bagItems.length > 0 && (
+                    <span className="dock-count">
+                      {bagItems.reduce(
+                        (total, id) => total + state.inventory[id],
+                        0,
+                      )}
+                    </span>
+                  )}
                 </button>
                 <button
+                  aria-pressed={panel === "tasks"}
                   onClick={() => {
-                    setPanel("tasks");
+                    setPanel(panel === "tasks" ? "world" : "tasks");
                     setToast("");
                   }}
                 >
+                  <GameIcon kind="tasks" />
                   Дела
+                  {activeQuests.some(
+                    (q) => state.quests[q.id] === "active",
+                  ) && (
+                    <span className="dock-count">
+                      {
+                        activeQuests.filter(
+                          (q) => state.quests[q.id] === "active",
+                        ).length
+                      }
+                    </span>
+                  )}
                 </button>
-                <button onClick={() => setPanel("select")}>Новая игра</button>
               </div>
               <button className="help-button" onClick={() => setPanel("help")}>
-                Управление
+                Меню
               </button>
             </>
           ) : (
