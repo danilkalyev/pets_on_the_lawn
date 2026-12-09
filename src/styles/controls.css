@@ -1,0 +1,382 @@
+.start {
+  min-width: 175px;
+}
+.load-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 15px;
+  font-size: 15px;
+}
+.load-screen h1 {
+  font-size: 22px;
+  margin: 0;
+}
+.load-screen p {
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 370px;
+}
+.touch-pad {
+  display: none;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+@media (max-width: 600px) {
+  .desktop {
+    padding: 4px;
+  }
+  .device {
+    width: min(calc(100vw - 10px), calc(100svh - 124px));
+    padding: 6px 6px 0;
+    border-radius: 7px;
+  }
+  .screen {
+    border-width: 2px;
+  }
+  .device-top {
+    height: 13px;
+  }
+  .device-name {
+    font-size: 9px;
+  }
+  .hud {
+    padding: 0 8px;
+    height: 35px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .hud-right {
+    gap: 6px;
+  }
+  .hud select {
+    padding-left: 5px;
+    font-size: 11px;
+  }
+  .care-bar {
+    height: 43px;
+    gap: 0;
+    padding: 4px;
+  }
+  .pet-name b {
+    font-size: 12px;
+    max-width: 80px;
+  }
+  .pet-name small {
+    font-size: 10px;
+  }
+  .care-bar button {
+    font-size: 11px;
+    gap: 3px;
+    padding: 5px;
+  }
+  .care-bar .game-icon {
+    width: 17px;
+    height: 17px;
+  }
+  .controls {
+    gap: 5px;
+  }
+  .controls button,
+  .help-button {
+    padding: 5px 7px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .device footer {
+    min-height: 39px;
+  }
+  .controls .game-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .overlay {
+    padding: 9px;
+  }
+  .modal {
+    padding: 14px;
+    border-width: 2px;
+  }
+  .modal h2 {
+    font-size: 17px;
+  }
+  .modal header {
+    margin-bottom: 11px;
+    padding-bottom: 8px;
+  }
+  .talk-portrait {
+    width: 57px;
+    min-width: 57px;
+    height: 67px;
+  }
+  .talk-portrait .character-art {
+    width: 51px;
+    height: 60px;
+  }
+  .talk-card {
+    gap: 10px;
+  }
+  .talk-text h3 {
+    font-size: 16px;
+  }
+  .talk-text p {
+    font-size: 14px;
+    min-height: 72px;
+  }
+  .interaction {
+    bottom: 8px;
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .player-card {
+    width: 160px;
+    padding: 10px 12px;
+  }
+  .player-card label {
+    margin-top: 6px;
+  }
+  .toast {
+    font-size: 12px;
+    bottom: 51px;
+  }
+  .characters {
+    gap: 5px;
+  }
+  .character {
+    padding: 10px 2px 6px;
+    font-size: 11px;
+  }
+  .character-art {
+    width: 48px;
+    height: 64px;
+  }
+  .selection {
+    padding: 20px 11px;
+  }
+  .selection h1 {
+    font-size: 24px;
+  }
+  .vending-layout {
+    grid-template-columns: 27% 1fr;
+    gap: 9px;
+  }
+  .machine-illustration {
+    aspect-ratio: 0.55;
+  }
+  .machine-product {
+    padding: 9px 5px;
+    gap: 5px;
+  }
+  .machine-product > .game-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .machine-product b {
+    font-size: 13px;
+  }
+  .price-tag {
+    font-size: 11px;
+  }
+  .shop-balance {
+    font-size: 12px;
+  }
+}
+@media (pointer: coarse) {
+  .touch-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 29px);
+    position: absolute;
+    bottom: 10px;
+    left: 9px;
+    gap: 3px;
+  }
+  .touch-pad button {
+    height: 29px;
+    background: #f3e5b7d9;
+    color: #6a5132;
+    border: 1px solid #aa8e5c;
+    border-radius: 3px;
+    touch-action: none;
+    user-select: none;
+  }
+  .touch-pad button:first-child {
+    grid-column: 2;
+  }
+  .touch-pad button:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .touch-pad button:nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .touch-pad button:nth-child(4) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .interaction {
+    left: auto;
+    right: 9px;
+    translate: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A shared nine-slice wooden plate keeps every control in the same pixel style. */
+:is(
+  .controls button,
+  .help-button,
+  .care-bar button,
+  .primary,
+  .close,
+  .interaction,
+  .goods-row button,
+  .machine-product,
+  .text-button,
+  .touch-pad button,
+  .character
+) {
+  border: 5px solid transparent;
+  border-image: url("/ui/button-wood.svg") 8 fill / 5px / 0 stretch;
+  border-radius: 0;
+  background: none;
+  color: #fff1cc;
+  text-shadow: 1px 1px #68452c;
+  box-shadow: none;
+}
+:is(
+    .controls button,
+    .help-button,
+    .care-bar button,
+    .primary,
+    .close,
+    .interaction,
+    .goods-row button,
+    .machine-product,
+    .text-button,
+    .touch-pad button,
+    .character
+  ):hover:not(:disabled) {
+  background: none;
+  filter: brightness(1.1);
+}
+:is(
+    .controls button,
+    .help-button,
+    .care-bar button,
+    .primary,
+    .close,
+    .interaction,
+    .goods-row button,
+    .machine-product,
+    .text-button,
+    .touch-pad button,
+    .character
+  ):active:not(:disabled) {
+  translate: 0 1px;
+  filter: brightness(0.9);
+}
+.interaction:active:not(:disabled) {
+  translate: -50% 1px;
+}
+.care-bar button {
+  padding: 3px 7px;
+  font-size: 13px;
+}
+.controls button,
+.help-button {
+  padding: 3px 9px;
+}
+.controls button[aria-pressed="true"],
+.character.selected {
+  color: #fff3bd;
+  filter: brightness(1.18);
+  box-shadow: none;
+}
+.character.selected::after {
+  content: "";
+  width: 18px;
+  height: 2px;
+  background: #ffe2a1;
+}
+.character:not(.selected)::after {
+  content: "";
+  height: 2px;
+}
+.close {
+  padding: 0;
+}
+.interaction kbd {
+  color: #fff4d5;
+  border-color: #66432b;
+  background: #785332;
+  text-shadow: none;
+}
+.machine-product small {
+  color: #ecd6ad;
+}
+.machine-product:disabled {
+  opacity: 0.63;
+}
+.price-tag {
+  max-width: 56px;
+  white-space: normal;
+}
+.plus-token {
+  flex: 0 0 32px !important;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: #f0eaca;
+  background: #456343;
+  border: 2px solid #334c33;
+  font-size: 25px;
+  line-height: 1;
+  text-shadow: none;
+}
+.plus-product {
+  margin-top: 3px;
+}
+.certificate-seal {
+  border-radius: 2px;
+  padding: 12px 10px;
+}
+.certificate-signature {
+  font-family: Georgia, serif;
+  font-style: italic;
+  color: #735333;
+  padding-top: 9px;
+  border-top: 1px solid #c9b181;
+}
+@media (max-width: 600px) {
+  .care-bar button {
+    font-size: 11px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .controls button,
+  .help-button {
+    font-size: 12px;
+    padding: 3px 6px;
+  }
+  .machine-product {
+    padding: 8px 4px;
+  }
+}
+@media (pointer: coarse) {
+  .interaction:active:not(:disabled) {
+    translate: 0 1px;
+  }
+}
+
+/* The canvas and controls live inside the browser window. */
